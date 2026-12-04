@@ -1,4 +1,7 @@
 import json
+import logging
+from urllib.error import HTTPError
+from .email_backend import MailConfigurationError
 from django import forms
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -48,7 +51,13 @@ def signup(request):
         user, created = User.objects.get_or_create(username=email, defaults={'email': email, 'is_active': False})
         if not user.is_active:
             path = reverse('activate', args=[urlsafe_base64_encode(force_bytes(user.pk)), activation.make_token(user)])
-            send_mail('Create your ANVYA password', 'Open this link within one hour to verify your email and choose a password:\n'+request.build_absolute_uri(path), settings.DEFAULT_FROM_EMAIL, [email])
+            try:
+                send_mail('Create your ANVYA password', 'Open this link within one hour to verify your email and choose a password:\n'+request.build_absolute_uri(path), settings.DEFAULT_FROM_EMAIL, [email])
+            except (OSError, MailConfigurationError) as error:
+                reason = f'provider HTTP {error.code}' if isinstance(error, HTTPError) else type(error).__name__
+                logging.getLogger(__name__).error('Signup email delivery failed: %s', reason)
+                form.add_error(None, 'We could not send the verification email. Please try again later.')
+                return render(request, 'account.html', {'form': form, 'title': 'Create your ANVYA account', 'action': 'Retry verification'}, status=503)
         return redirect('signup-sent')
     return render(request,'account.html',{'form':form,'title':'Create your ANVYA account','action':'Verify my email'})
 
