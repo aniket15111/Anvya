@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: anvya-nutrition
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-render.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+    envVars:
+      - key: ANVYA_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.13.12
+      - key: ANVYA_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: anvya-journal
+          property: connectionString
+      - key: ANVYA_FROM_EMAIL
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+databases:
+  - name: anvya-journal
+    plan: free

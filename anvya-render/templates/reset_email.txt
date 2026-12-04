@@ -1,0 +1,2 @@
+Use this link within one hour to reset your ANVYA password:
+{{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}
